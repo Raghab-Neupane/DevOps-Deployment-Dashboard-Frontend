@@ -1,19 +1,129 @@
 import React, { useState } from "react";
 import LoginCard from "../components/login-card";
 
+// API Endpoint Placeholders - Replace these URLs with your actual backend endpoints when ready
+const API_LOGIN_ENDPOINT = "https://api.example.com/login";
+const API_FORGOT_PASSWORD_ENDPOINT = "https://api.example.com/forgot-password";
+const API_CREATE_USER_ENDPOINT = "https://api.example.com/register";
+
 export const Login: React.FC = () => {
     const [authDetails, setAuthDetails] = useState<{ username: string; success: boolean } | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [apiError, setApiError] = useState("");
 
-    const handleLoginSubmit = (username: string, passcode: string) => {
-        // Standard dashboard callback trigger
-        console.log("Authentication requested for cluster terminal:", { username, passcodeLength: passcode.length });
+    // Success feedback states
+    const [forgotSuccessMsg, setForgotSuccessMsg] = useState("");
+    const [createUserSuccessMsg, setCreateUserSuccessMsg] = useState("");
 
-        // Simulate active session generation
-        setAuthDetails({ username, success: true });
+    const handleLoginSubmit = async (username: string, passcode: string) => {
+        setIsLoading(true);
+        setApiError("");
+        setForgotSuccessMsg("");
+        setCreateUserSuccessMsg("");
+
+        try {
+            console.log("Broadcasting login credentials to:", API_LOGIN_ENDPOINT);
+
+            const response = await fetch(API_LOGIN_ENDPOINT, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    username: username,
+                    password: passcode,
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`Server responded with status code ${response.status}`);
+            }
+
+            const data = await response.json();
+            console.log("Authentication handshake successful:", data);
+
+            setAuthDetails({ username, success: true });
+        } catch (err: any) {
+            console.error("API authentication failed:", err);
+            setApiError("Failed to connect to gateway server. Verify your credentials.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleForgotPasswordSubmit = async (email: string) => {
+        setIsLoading(true);
+        setApiError("");
+        setForgotSuccessMsg("");
+        setCreateUserSuccessMsg("");
+
+        try {
+            console.log("Broadcasting forgot-password recovery request to Mailpit via:", API_FORGOT_PASSWORD_ENDPOINT);
+
+            const response = await fetch(API_FORGOT_PASSWORD_ENDPOINT, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    email: email,
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`Server responded with status code ${response.status}`);
+            }
+
+            console.log("Forgot password recovery handshake dispatched successfully.");
+            setForgotSuccessMsg("Reset handshake dispatched successfully. Check your Mailpit inbox at localhost:8025!");
+        } catch (err: any) {
+            console.error("Forgot password request failed:", err);
+            setApiError("Failed to dispatch reset handshake. Verify server status.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleCreateUserSubmit = async (username: string, email: string, passcode: string) => {
+        setIsLoading(true);
+        setApiError("");
+        setForgotSuccessMsg("");
+        setCreateUserSuccessMsg("");
+
+        try {
+            console.log("Broadcasting create-user registry request to:", API_CREATE_USER_ENDPOINT);
+
+            const response = await fetch(API_CREATE_USER_ENDPOINT, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    username: username,
+                    email: email,
+                    password: passcode,
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`Server responded with status code ${response.status}`);
+            }
+
+            console.log("Operator node successfully registered.");
+            setCreateUserSuccessMsg(`Operator "${username}" registered successfully! You may now authenticate.`);
+        } catch (err: any) {
+            console.error("User creation failed:", err);
+            setApiError("Failed to register node profile. Username/Email might be taken.");
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const handleReset = () => {
         setAuthDetails(null);
+        setApiError("");
+        setForgotSuccessMsg("");
+        setCreateUserSuccessMsg("");
     };
 
     return (
@@ -229,13 +339,13 @@ export const Login: React.FC = () => {
       `}</style>
 
             <main className="login-page">
-                {/* Decorative Grid and Blurs */}
+                {/* Decorative Grid and Ambient Glows */}
                 <div className="tech-grid"></div>
                 <div className="orb orb-cyan"></div>
                 <div className="orb orb-indigo"></div>
                 <div className="orb orb-purple"></div>
 
-                {/* Dynamic Card Area */}
+                {/* Dynamic Card & Terminal Area */}
                 <div className="content-wrapper">
                     {authDetails?.success ? (
                         <div className="success-panel">
@@ -263,10 +373,16 @@ export const Login: React.FC = () => {
                         <LoginCard
                             title="DevOps Gateway"
                             subtitle="Secure Pipeline Access"
-                            usernamePlaceholder="e.g. administrator@cluster.local"
-                            passwordPlaceholder="••••••••••••••••"
+                            usernamePlaceholder="Enter credentials (e.g., admin)"
+                            passwordPlaceholder="Enter secret cluster key"
                             buttonText="Authenticate Identity"
                             onSubmit={handleLoginSubmit}
+                            onForgotPasswordSubmit={handleForgotPasswordSubmit}
+                            onCreateUserSubmit={handleCreateUserSubmit}
+                            isLoading={isLoading}
+                            apiError={apiError}
+                            forgotSuccessMsg={forgotSuccessMsg}
+                            createUserSuccessMsg={createUserSuccessMsg}
                         />
                     )}
                 </div>
